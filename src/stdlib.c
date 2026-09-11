@@ -58,7 +58,7 @@ void load_so(lua_State *L, int idx, const char* module_name) {
     dlopen(path, RTLD_LAZY);
 #endif
     if(!handle){
-        luaL_error(L, "Module failed to load %s.so: %s\n", module_name, "PENIS");
+        luaL_error(L, "Module failed to load %s.so: %s\n", module_name, dlerror());
         return;
     }
     const char *prefix = "";
