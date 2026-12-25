@@ -129,3 +129,15 @@ vlm-analyzer foo.luau
 ```
 
 Types of installed modules come from `$HOME/.vlm/foo/src`. `vlm build` puts there a compact copy of the code: only function headers, without bodies and comments. Parameters and results without a type annotation become `any`, so annotate functions of your module to get them checked. Modules built by older versions have no headers, so the whole module is `any`: rebuild and reinstall them.
+
+By default Luau reports only what will surely fail. To also check fields and arguments of modules, put `--!strict` on the first line of the file.
+
+# Editor support
+
+`vlm-analyzer --lsp` is a language server: errors, completion, hover and go to definition. Columns are counted in bytes, so the editor must support the `utf-8` position encoding.
+
+For Emacs 29 or newer with `lua-mode` installed, add to the config:
+```elisp
+(add-to-list 'load-path "/path/to/vlm/emacs")
+(require 'vlm-mode)
+```

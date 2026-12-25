@@ -15,7 +15,12 @@ FetchContent_Declare(
     URL https://github.com/luau-lang/luau/archive/refs/tags/${LUAU_VERSION}.tar.gz
 )
 
-FetchContent_MakeAvailable(Luau)
+FetchContent_Declare(
+    json
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+)
+
+FetchContent_MakeAvailable(Luau json)
 
 add_library(vlmruntime SHARED src/runtime.c)
 target_compile_options(Luau.Compiler PUBLIC -fPIC)
@@ -65,9 +70,9 @@ set_property(TARGET vlm PROPERTY C_STANDARD 23)
 target_link_libraries(vlm PRIVATE vlmruntime)
 target_compile_definitions(vlm PUBLIC VLM_VERSION="${VLM_VERSION}")
 
-add_executable(vlm-analyzer src/analyzer.cpp src/headers.cpp)
+add_executable(vlm-analyzer src/analyzer.cpp src/analysis.cpp src/lsp.cpp src/headers.cpp)
 set_property(TARGET vlm-analyzer PROPERTY CXX_STANDARD 17)
-target_link_libraries(vlm-analyzer PRIVATE Luau.Analysis)
+target_link_libraries(vlm-analyzer PRIVATE Luau.Analysis nlohmann_json::nlohmann_json)
 
 install(TARGETS vlm vlm-analyzer DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(TARGETS vlmruntime DESTINATION "${CMAKE_INSTALL_LIBDIR}")
