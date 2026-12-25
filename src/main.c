@@ -2,11 +2,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "runtime.h"
 #include "lua.h"
 #include "lualib.h"
+#include "luacodegen.h"
+#include "luajitinliner.h"
+
 #include "vlmstdlib.h"
 #include "package.h"
+#include "runtime.h"
+#include "fflags.h"
 
 void vlm_run(int argc, char **argv) {
     if(argc < 3) {
@@ -27,7 +31,10 @@ void vlm_run(int argc, char **argv) {
     memset(buffer, 0, fsize+16);
     fread(buffer, fsize+16, 1, fd);
 
+    setup_fflags();
+
     lua_State* L = luaL_newstate();
+
     luaL_openlibs(L);
     vlm_stdinit(L);
 
@@ -42,10 +49,20 @@ void vlm_run(int argc, char **argv) {
 
     lua_State *ML = loadstring(L, buffer, strlen(buffer), argv[2]);
 
+    luau_enable_jit_inliner(ML);
+    setup_codegen(ML);
+
     free(buffer);
 
-    if(lua_resume(ML, L, 0) != LUA_OK) {
-        fprintf(stderr, "%s\n", lua_tostring(ML, -1));
+    int status = lua_resume(ML, L, 0);
+    if(status == LUA_YIELD) {
+        fprintf(stderr, "Runtime error: attempt to yield from main script\n");
+        exit(1);
+    }
+    if(status != LUA_OK) {
+        fprintf(stderr, "Runtime error: %s\n", luaL_tolstring(ML, -1, NULL));
+        fprintf(stderr, "Stack size: %d\n", lua_gettop(L));
+        fprintf(stderr, "Value on top of stack: %s", lua_typename(L, 2));
         exit(1);
     }
     lua_close(L);

@@ -6,59 +6,33 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-
-#include <windows.h>
-#include <direct.h>
-
-#else
-
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <dlfcn.h>
-
-#endif
 
 char *MODULE_DIR = NULL;
 int MODULES_INDEX;
 
 void init_module_dir() {
     if((MODULE_DIR = getenv("VLM_MODULE_DIR"))) return;
-    char *home = getenv(
-        #ifdef _WIN32
-            "APPDATA"
-        #else
-            "HOME"
-        #endif
-        );
+    char *home = getenv("HOME");
     MODULE_DIR = malloc(512);
     sprintf(MODULE_DIR, "%s/%s", home, VLM_DIR);
     return;
 }
 
-void load_so(lua_State *L, int idx, const char* module_name) {
+void load_so(lua_State *ML, lua_State *L, int idx, const char* module_name) {
     char path[1024] = {0};
-    sprintf(path,
-#ifdef _WIN32
-    "%s\\%s\\%s\\%s.dll",
-#else
-    "%s/%s/%s/%s.so",
-#endif
-                  getenv("HOME"),
-                  VLM_DIR,
+    sprintf(path, "%s/%s/%s.so",
+                  MODULE_DIR,
                   module_name,
                   module_name
     );
 
-    void *handle =
-#ifdef _WIN32
-    LoadLibrary(path);
-#else
-    dlopen(path, RTLD_LAZY);
-#endif
+    void *handle = dlopen(path, RTLD_LAZY);
     if(!handle){
-        luaL_error(L, "Module failed to load %s.so: %s\n", module_name, dlerror());
+        luaL_error(ML, "Module failed to load %s.so: %s\n", module_name, dlerror());
         return;
     }
     const char *prefix = "";
@@ -79,12 +53,7 @@ void load_so(lua_State *L, int idx, const char* module_name) {
                 prefix,
                 lname
         );
-        lua_CFunction mfunc =
-    #ifdef _WIN32
-        (lua_CFunction)GetProcAddress(handle, fname);
-    #else
-        dlsym(handle, fname);
-    #endif
+        lua_CFunction mfunc = dlsym(handle, fname);
         if(!mfunc) {lua_pop(L, 1); continue;}
         lua_pushcfunction(L, mfunc, fname);
         lua_setfield(L, idx, lname);
@@ -139,19 +108,11 @@ int vlm_require(lua_State *L) {
     //If file was not found, search in vlm modules folder
     if(!fd) {
         vlb = 0;
-        if(!MODULE_DIR) init_module_dir();
-#ifdef _WIN32
-        if(GetFileAttributesA(MODULE_DIR) == INVALID_FILE_ATTRIBUTES) {
-            _mkdir(MODULE_DIR);
-            luaL_error(L, "Module not found: [%s]", module_name);
-        }
-#else
         struct stat st = {0};
         if(stat(MODULE_DIR, &st) == -1) {
             mkdir(MODULE_DIR, 00740);
             luaL_error(L, "Module not found: [%s]", module_name);
         }
-#endif
 
         //First we check for .vlb luau bytecode
         sprintf(module_file, "%s/%s/%s.vlb",    MODULE_DIR, module_name, module_name);
@@ -214,7 +175,7 @@ next:
             lua_pushnil(ML);
             lua_rawset(ML, 1);
 
-            load_so(ML, 1, module_name);
+            load_so(L, ML, 1, module_name);
         } else {
             lua_pop(ML, 1);
         }
@@ -263,11 +224,7 @@ int vlm_stdinit(lua_State *L) {
 
     lua_newtable(L);
     MODULES_INDEX = lua_absindex(L, -1);
-
-#ifdef _WIN32
-    lua_pushboolean(L, true);
-    lua_setglobal(L, "_WIN32");
-#endif
+    init_module_dir();
 
     lua_pushstring(L, VLM_VERSION);
     lua_setglobal(L, "_VLM");

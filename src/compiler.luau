@@ -11,7 +11,7 @@ local compiler = build_file.compiler or getenv("C_COMPILER") or "cc"
 
 mkdir("build")
 if build_file.c_files then
-   local executable = "build/"..pkgname.. if _WIN32 then ".dll" else ".so";
+   local executable = "build/"..pkgname.. ".so";
    if build_file.c_args then
        table.move(build_file.c_args, 1, #build_file.c_args, #build_file.c_files + 1, build_file.c_files)
    end
@@ -20,14 +20,12 @@ if build_file.c_files then
        "-shared",
        "-o",
        executable,
-       if _WIN32 then
-		   `-I{home}/.vlm/include/vlm`
-       else
-           "-I/usr/include/vlm",
+       "-I/usr/include/vlm",
        "-ggdb",
        "-lvlmruntime",
        "-O2",
        "-fPIC",
+       "-Wall",
        table.unpack(build_file.c_files)
    )
 end

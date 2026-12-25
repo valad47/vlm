@@ -3,7 +3,7 @@ mkdir(".vlm-tmp")
 local module_dir = getenv("VLM_MODULE_DIR") or `{home}/.vlm`
 if string.split(vlm, "")[1] == "." then vlm = `{pwd()}/{vlm}` end
 
-local exists, pkgremotes = pcall(require, if _WIN32 then `{home}/.vlm/vlm-remotes` else "/etc/vlm-remotes")
+local exists, pkgremotes = pcall(require, "/etc/vlm-remotes")
 if not exists then pkgremotes = {} end
 local function install_remote(v)
     if not pkgremotes[v] then
@@ -41,28 +41,6 @@ local _, err = pcall(function()
     local pkgdir = `{module_dir}/{pkgname}`
 
     --Deleting package folder in case of reinstall
-    if _WIN32 then
-
-    execute(
-        "rmdir",
-        "/s",
-        "/q",
-        pkgdir
-    )
-    execute(
-    	"mkdir",
-    	pkgdir
-    )
-    execute(
-    	"xcopy",
-    	".vlm-tmp/build",
-    	pkgdir,
-    	"/E",
-    	"/I",
-    	"Y"
-    )
-    else
-
     execute(
         "rm",
         "-rf",
@@ -80,8 +58,6 @@ local _, err = pcall(function()
         pkgdir
     )
 
-    end
-
     if pkginfo.dependency then
         for i,v in pkginfo.dependency do
             local exists = pcall(execute, "test", "-d", `{module_dir}/{v}`)
@@ -95,11 +71,7 @@ local _, err = pcall(function()
    end
 end)
 
-if _WIN32 then
-	execute("rmdir", ".vlm-tmp")
-else
-	execute("rm", "-rf", ".vlm-tmp")
-end
+execute("rm", "-rf", ".vlm-tmp")
 if err then
     error(err)
 end
