@@ -11,6 +11,7 @@
 #include "runtime.h"
 #include "lualib.h"
 #include "luacode.h"
+#include "headers.h"
 
 int vlm_write(lua_State *L) {
     const char *filename = luaL_checkstring(L, 1);
@@ -79,6 +80,40 @@ int vlm_getenv(lua_State *L) {
 	return 1;
 }
 
+int vlm_luauheaders(lua_State *L) {
+    const char *input = luaL_checkstring(L, 1);
+    const char *output = luaL_checkstring(L, 2);
+
+    FILE *fd = fopen(input, "r");
+    if(!fd) luaL_error(L, "No such file or directory: %s", input);
+    fseek(fd, 0, SEEK_END);
+    size_t size = ftell(fd);
+    rewind(fd);
+    char *source = malloc(size + 1);
+    size = fread(source, 1, size, fd);
+    fclose(fd);
+
+    char *error = NULL;
+    char *headers = luau_headers(source, size, &error);
+    free(source);
+    if(!headers) {
+        lua_pushfstring(L, "%s:%s", input, error);
+        free(error);
+        lua_error(L);
+    }
+
+    fd = fopen(output, "w");
+    if(!fd) {
+        free(headers);
+        luaL_error(L, "Failed to write %s: %s", output, strerror(errno));
+    }
+    fputs(headers, fd);
+    fclose(fd);
+    free(headers);
+
+    return 0;
+}
+
 int vlm_luaucompile(lua_State *L) {
     const char *input = luaL_checkstring(L, 1);
     const char *output = luaL_checkstring(L, 2);
@@ -128,6 +163,7 @@ void builder(int argc, char **argv) {
     luaL_Reg reg[] = {
         {"execute", vlm_execute},
         {"luaucompile", vlm_luaucompile},
+        {"luauheaders", vlm_luauheaders},
         {"mkdir", vlm_mkdir},
         {"fwrite", vlm_write},
         {"pwd", vlm_pwd},

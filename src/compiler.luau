@@ -10,6 +10,7 @@ local pkgname = build_file.pkgname
 local compiler = build_file.compiler or getenv("C_COMPILER") or "cc"
 
 mkdir("build")
+mkdir("build/src")
 if build_file.c_files then
    local executable = "build/"..pkgname.. ".so";
    if build_file.c_args then
@@ -36,6 +37,8 @@ for i, v in build_file.luau_files do
     luaucompile(v, "build/"..
         out..
         ".vlb")
+    --Function headers for vlm-analyzer, runtime loads .vlb
+    luauheaders(v, `build/src/{out}.luau`)
 end
 
 local pkginfo =

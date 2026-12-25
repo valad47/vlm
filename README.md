@@ -11,7 +11,7 @@ To build executable, use this command:
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang
-cmake --build build -j4 -t vlm vlmruntime
+cmake --build build -j4 -t vlm vlmruntime vlm-analyzer
 ```
 
 # Documentation

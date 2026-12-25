@@ -51,9 +51,11 @@ add_executable(vlm
     src/stdlib.c
     src/package.c
     src/fflags.cpp
+    src/headers.cpp
 )  
 target_include_directories(vlm PRIVATE
     ${luau_SOURCE_DIR}/VM/include
+    ${luau_SOURCE_DIR}/Ast/include
     ${luau_SOURCE_DIR}/Compiler/include
     ${luau_SOURCE_DIR}/CodeGen/include
     ${luau_SOURCE_DIR}/Common/include
@@ -63,6 +65,17 @@ set_property(TARGET vlm PROPERTY C_STANDARD 23)
 target_link_libraries(vlm PRIVATE vlmruntime)
 target_compile_definitions(vlm PUBLIC VLM_VERSION="${VLM_VERSION}")
 
-install(TARGETS vlm DESTINATION "${CMAKE_INSTALL_BINDIR}")
+add_executable(vlm-analyzer src/analyzer.cpp src/headers.cpp)
+set_property(TARGET vlm-analyzer PROPERTY CXX_STANDARD 17)
+target_link_libraries(vlm-analyzer PRIVATE Luau.Analysis)
+
+install(TARGETS vlm vlm-analyzer DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(TARGETS vlmruntime DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(FILES vlm-remotes.luau DESTINATION "/etc")
+# Absolute path, because vlm build passes -I/usr/include/vlm
+install(FILES
+    ${luau_SOURCE_DIR}/VM/include/lua.h
+    ${luau_SOURCE_DIR}/VM/include/luaconf.h
+    ${luau_SOURCE_DIR}/VM/include/lualib.h
+    ${luau_SOURCE_DIR}/Compiler/include/luacode.h
+    DESTINATION "/usr/include/vlm")

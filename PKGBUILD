@@ -21,7 +21,7 @@ build() {
     	-DCMAKE_BUILD_TYPE=Release \
     	-DCMAKE_C_COMPILER=gcc
     
-    cmake --build build -j4 -t vlm
+    cmake --build build -j4 -t vlm vlm-analyzer
 
     mkdir -p include/vlm
 
@@ -36,7 +36,7 @@ check() {
 
 package() {
 	cd "$pkgname"
-	install -Dm0755 -t "$pkgdir/usr/bin/" build/vlm
+	install -Dm0755 -t "$pkgdir/usr/bin/" build/vlm build/vlm-analyzer
     install -Dm0755 -t "$pkgdir/usr/lib/" build/libvlmruntime.so 
     install -Dm0644 -t "$pkgdir/usr/include/vlm/" include/vlm/*
     install -Dm0644 -t "$pkgdir/etc/" vlm-remotes.luau

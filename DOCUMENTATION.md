@@ -119,3 +119,13 @@ vlm run foo.luau
 ```
 
 And that's all! Simple enough
+
+
+# Checking types
+
+`vlm-analyzer` finds type errors and typos without running the script. It understands `require` and `require_shared`, including installed modules:
+```sh
+vlm-analyzer foo.luau
+```
+
+Types of installed modules come from `$HOME/.vlm/foo/src`. `vlm build` puts there a compact copy of the code: only function headers, without bodies and comments. Parameters and results without a type annotation become `any`, so annotate functions of your module to get them checked. Modules built by older versions have no headers, so the whole module is `any`: rebuild and reinstall them.
