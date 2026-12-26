@@ -132,13 +132,8 @@ int vlm_luaucompile(lua_State *L) {
     fread(buffer, fsize+16, 1, fd);
     fclose(fd);
 
-    lua_CompileOptions opt = {
-        .optimizationLevel = 2,
-        .debugLevel = 1
-    };
-
     size_t bytecode_size = 0;
-    char *bytecode = luau_compile(buffer, strlen(buffer), &opt, &bytecode_size);
+    char *bytecode = compile_source(buffer, strlen(buffer), &bytecode_size);
 
     fd = fopen(output, "w+");
     if(!fd) {

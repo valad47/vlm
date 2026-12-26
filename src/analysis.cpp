@@ -2,10 +2,12 @@
 #include "headers.h"
 
 #include "Luau/BuiltinDefinitions.h"
+#include "Luau/ExperimentalFlags.h"
 #include "Luau/Parser.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <vector>
@@ -13,8 +15,6 @@
 namespace fs = std::filesystem;
 
 // Syntax flags must match setup_fflags() in fflags.cpp
-LUAU_FASTFLAG(DebugLuauIfLocalSyntax);
-LUAU_FASTFLAG(DebugLuauIfLocalAnalysis);
 LUAU_FASTFLAG(DebugLuauUserDefinedClasses);
 
 static fs::path module_dir() {
@@ -130,8 +130,9 @@ std::optional<Luau::ModuleInfo> VlmFileResolver::resolveModule(
 }
 
 static Luau::FrontendOptions frontend_options(bool keep_types) {
-    FFlag::DebugLuauIfLocalSyntax.value = true;
-    FFlag::DebugLuauIfLocalAnalysis.value = true;
+    for(Luau::FValue<bool> *flag = Luau::FValue<bool>::list; flag; flag = flag->next)
+        if(!strncmp(flag->name, "Luau", 4) && !Luau::isAnalysisFlagExperimental(flag->name))
+            flag->value = true;
     FFlag::DebugLuauUserDefinedClasses.value = true;
 
     Luau::FrontendOptions options;

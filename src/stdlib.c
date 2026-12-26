@@ -1,7 +1,7 @@
 #include "runtime.h"
 #include "lua.h"
 #include "lualib.h"
-#include "luacode.h"
+#include "fflags.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,7 +142,7 @@ next:
         bytecode_size = fsize;
         bytecode = buffer;
     } else {
-        bytecode = luau_compile(buffer, strlen(buffer), NULL, &bytecode_size);
+        bytecode = compile_source(buffer, strlen(buffer), &bytecode_size);
     }
 
     lua_State *GL = lua_mainthread(L);
@@ -152,6 +152,7 @@ next:
     luaL_sandboxthread(ML);
 
     if(luau_load(ML, module_file, bytecode, bytecode_size, 0) == 0) {
+        compile_native(ML, !strncmp(module_file, MODULE_DIR, strlen(MODULE_DIR)));
         int status = lua_resume(ML, NULL, 0);
 
         if (status == 0) {

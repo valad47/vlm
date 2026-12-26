@@ -4,8 +4,6 @@
 
 #include "lua.h"
 #include "lualib.h"
-#include "luacodegen.h"
-#include "luajitinliner.h"
 
 #include "vlmstdlib.h"
 #include "package.h"
@@ -31,9 +29,8 @@ void vlm_run(int argc, char **argv) {
     memset(buffer, 0, fsize+16);
     fread(buffer, fsize+16, 1, fd);
 
-    setup_fflags();
-
     lua_State* L = luaL_newstate();
+    setup_jit(L);
 
     luaL_openlibs(L);
     vlm_stdinit(L);
@@ -49,8 +46,7 @@ void vlm_run(int argc, char **argv) {
 
     lua_State *ML = loadstring(L, buffer, strlen(buffer), argv[2]);
 
-    luau_enable_jit_inliner(ML);
-    setup_codegen(ML);
+    compile_native(ML, 0);
 
     free(buffer);
 
@@ -79,6 +75,8 @@ const char help_message[] =
 ;
 
 int main(int argc, char **argv) {
+    setup_fflags();
+
     if(argc <= 1) {
         printf(help_message, argv[0]);
         exit(0);

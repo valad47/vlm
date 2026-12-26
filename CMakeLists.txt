@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 3.30)
 
 project(vlm)
-set(VLM_VERSION "0.9")
+set(VLM_VERSION "0.10")
+
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
 include(FetchContent)
 
@@ -9,7 +13,7 @@ option(LUAU_BUILD_CLI "Build CLI" OFF)
 option(LUAU_BUILD_TESTS "Build tests" OFF)
 option(LUAU_EXTERN_C "Use extern C for all APIs" ON)
 
-set(LUAU_VERSION 0.738)
+set(LUAU_VERSION 0.751)
 FetchContent_Declare(
     Luau
     URL https://github.com/luau-lang/luau/archive/refs/tags/${LUAU_VERSION}.tar.gz
@@ -74,10 +78,15 @@ add_executable(vlm-analyzer src/analyzer.cpp src/analysis.cpp src/lsp.cpp src/he
 set_property(TARGET vlm-analyzer PROPERTY CXX_STANDARD 17)
 target_link_libraries(vlm-analyzer PRIVATE Luau.Analysis nlohmann_json::nlohmann_json)
 
+enable_testing()
+foreach(test language modules jit analyzer)
+    add_test(NAME ${test} COMMAND sh ${CMAKE_SOURCE_DIR}/tests/${test}.sh ${CMAKE_BINARY_DIR} ${luau_SOURCE_DIR})
+endforeach()
+add_test(NAME lsp COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/lsp.py ${CMAKE_BINARY_DIR})
+
 install(TARGETS vlm vlm-analyzer DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(TARGETS vlmruntime DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(FILES vlm-remotes.luau DESTINATION "/etc")
-# Absolute path, because vlm build passes -I/usr/include/vlm
 install(FILES
     ${luau_SOURCE_DIR}/VM/include/lua.h
     ${luau_SOURCE_DIR}/VM/include/luaconf.h

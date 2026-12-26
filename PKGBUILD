@@ -1,13 +1,14 @@
 # Maintainer: valad47 <valad.racz@gmail.com>
 pkgname=vlm
-pkgver=0.9
+pkgver=0.10
 pkgrel=1
 pkgdesc="Luau package manager and runtime"
-arch=(any)
+arch=(x86_64)
 url="https://github.com/valad47/vlm"
 license=('unknown')
 depends=(gcc-libs glibc tar gzip git gcc)
 makedepends=(cmake git gcc)
+checkdepends=(python)
 source=("git+https://github.com/valad47/vlm.git")
 sha256sums=('SKIP')
 
@@ -32,6 +33,7 @@ build() {
 
 check() {
 	cd "$pkgname"
+	ctest --test-dir build --output-on-failure
 }
 
 package() {

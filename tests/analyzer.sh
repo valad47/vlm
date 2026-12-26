@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: sh tests/analyzer.sh <build directory>
+# usage: sh tests/analyzer.sh <build directory> [luau source directory]
 set -e
 analyzer=$(realpath "$1/vlm-analyzer")
 vlm=$(realpath "$1/vlm")
@@ -25,6 +25,8 @@ local bytecode = require_shared("bytecode")
 local helper = require("helper")
 print(cmod.untyped("a", 1), cmod.typed("a"), bytecode.anything(1), helper.add(1, 2), argv[1], _VLM)
 if local text = cmod.typed("b") then print(text) end
+local function next_item(): string? return nil end
+while local item = next_item() do print(item) end
 EOF
 "$analyzer" good.luau 2>/dev/null || { echo "FAIL: good.luau was rejected"; exit 1; }
 
